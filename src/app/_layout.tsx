@@ -1,13 +1,19 @@
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import LicenseScreen from '@/app/lincense'; // <-- Import LicenseScreen directly
 import { LockScreen } from '@/components/security/lock-screen';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { ToastHost } from '@/components/ui/toast-host';
+import {
+  getSavedLicense,
+  removeLicense,
+  verifyLicenseWithServer,
+} from '@/services/lincese';
 import { useAppStore } from '@/store/app';
 import { useLockStore } from '@/store/lock';
 import { colors as palette, spacing } from '@/theme';
@@ -70,20 +76,55 @@ export default function RootLayout() {
   const lock = useLockStore((state) => state.lock);
   const unlockedOnce = useRef(false);
 
+  const [licenseChecked, setLicenseChecked] = useState(false);
+  const [isLicensed, setIsLicensed] = useState(false);
+
   useEffect(() => {
     void initialize();
   }, [initialize]);
 
+  // Verify saved license on app startup
   useEffect(() => {
-    if (ready) {
+    let mounted = true;
+
+    async function checkLicense() {
+      const savedKey = await getSavedLicense();
+      if (!savedKey) {
+        if (mounted) {
+          setIsLicensed(false);
+          setLicenseChecked(true);
+        }
+        return;
+      }
+
+      const result = await verifyLicenseWithServer(savedKey);
+      if (!result.valid) {
+        await removeLicense();
+      }
+
+      if (mounted) {
+        setIsLicensed(result.valid);
+        setLicenseChecked(true);
+      }
+    }
+
+    void checkLicense();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Hide splash screen only after both app init and license check finish
+  useEffect(() => {
+    if (ready && licenseChecked) {
       void SplashScreen.hideAsync();
     }
-  }, [ready]);
+  }, [ready, licenseChecked]);
 
   const pinEnabled = settings.pin_enabled === '1';
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !isLicensed) return;
     if (!pinEnabled) {
       useLockStore.getState().unlock();
       return;
@@ -96,14 +137,14 @@ export default function RootLayout() {
       if (next === 'background' || next === 'inactive') lock();
     });
     return () => subscription.remove();
-  }, [lock, pinEnabled, ready]);
+  }, [lock, pinEnabled, ready, isLicensed]);
 
   const navigationTheme = useMemo(
     () => (scheme === 'dark' ? navigationDark : navigationLight),
     [scheme]
   );
 
-  if (!ready) {
+  if (!ready || !licenseChecked) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
@@ -111,6 +152,17 @@ export default function RootLayout() {
     return (
       <ThemeProvider value={navigationTheme}>
         <BootError message={bootError} />
+      </ThemeProvider>
+    );
+  }
+
+  // <-- Block <Stack> completely until licensed
+  if (!isLicensed) {
+    return (
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="light" />
+        <LicenseScreen onActivated={() => setIsLicensed(true)} />
+        <ToastHost />
       </ThemeProvider>
     );
   }

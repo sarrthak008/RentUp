@@ -142,13 +142,3 @@ Configured in `app.json`:
 
 RentUp sends no analytics and makes no network requests for business data. Data leaves the device
 only when you explicitly export and share a backup or invoice PDF.
-
-## Honest limitations
-
-- Single-user app; there are no staff roles or multi-device sync.
-- Contacts import reads only the contact you explicitly pick.
-- GST support is a flat tax rate plus GSTIN display; it is not a GSTR filing or e-invoicing tool.
-- Receipt/logo images are not embedded in JSON backups.
-- Expo Go may not support every native feature; use a development build for full functionality.
-- The web target is a preview only; SQLite, notifications, biometrics and sharing are native-first.
-# RentUp

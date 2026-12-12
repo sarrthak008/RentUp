@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>License Generator — RentUp</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0b0e14;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+    .container { width: 100%; max-width: 540px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 20px; font-weight: 700; }
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .logout-btn:hover { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .card {
+      background: #131823;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .plan-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0b0e14;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .plan-option input { accent-color: #38bdf8; }
+    .days-group { margin-bottom: 18px; }
+    .days-group label {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .days-group input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0b0e14;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .presets { display: flex; gap: 8px; margin-top: 8px; }
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #38bdf8;
+      color: #08101c;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .submit-btn:hover { background: #7dd3fc; }
+    .error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+    }
+    .key-box {
+      width: 100%;
+      background: #0b0e14;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px;
+      color: #38bdf8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .copy-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(56, 189, 248, 0.22); }
+    .meta { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>RentUp License Generator</h1>
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="logout-btn">Logout</button>
+      </form>
+    </header>
+
+    <% if (error) { %>
+      <div class="error"><%= error %></div>
+    <% } %>
+
+    <div class="card">
+      <form method="POST" action="/admin/create">
+        <div class="plan-grid">
+          <label class="plan-option">
+            <input type="radio" name="planType" value="permanent" checked onchange="toggleDays()" />
+            Permanent (Lifetime)
+          </label>
+          <label class="plan-option">
+            <input type="radio" name="planType" value="timed" onchange="toggleDays()" />
+            Timed (Days)
+          </label>
+        </div>
+
+        <div class="days-group" id="daysGroup" style="display: none;">
+          <label for="days">Duration in Days</label>
+          <input id="days" name="days" type="number" min="1" placeholder="e.g. 30" />
+          <div class="presets">
+            <button type="button" class="preset-btn" onclick="setDays(7)">7 Days</button>
+            <button type="button" class="preset-btn" onclick="setDays(30)">30 Days</button>
+            <button type="button" class="preset-btn" onclick="setDays(90)">90 Days</button>
+            <button type="button" class="preset-btn" onclick="setDays(365)">1 Year</button>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Generate License Key</button>
+      </form>
+    </div>
+
+    <% if (created) { %>
+      <div class="card">
+        <div class="result-header">
+          <span class="badge"><%= created.plan %></span>
+          <span class="meta">
+            <%= created.expiresAt ? "Expires: " + new Date(created.expiresAt).toLocaleString() : "Never expires" %>
+          </span>
+        </div>
+
+        <div class="key-box" id="licenseOutput"><%= created.licenseKey %></div>
+        <button type="button" class="copy-btn" id="copyBtn" onclick="copyKey()">Copy License Key</button>
+      </div>
+    <% } %>
+  </div>
+
+  <script>
+    function toggleDays() {
+      const isTimed = document.querySelector('input[name="planType"]:checked').value === "timed";
+      const group = document.getElementById("daysGroup");
+      const input = document.getElementById("days");
+      group.style.display = isTimed ? "block" : "none";
+      input.required = isTimed;
+      if (isTimed && !input.value) input.value = 30;
+    }
+
+    function setDays(val) {
+      document.getElementById("days").value = val;
+    }
+
+    function copyKey() {
+      const text = document.getElementById("licenseOutput").innerText;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copyBtn");
+      btn.innerText = "Copied to Clipboard!";
+      setTimeout(() => (btn.innerText = "Copy License Key"), 2000);
+    }
+  </script>
+</body>
+</html>

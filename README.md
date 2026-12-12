@@ -1,56 +1,154 @@
-# Welcome to your Expo app 👋
+# RentUp — Equipment Rental Manager
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+RentUp is an offline-first equipment rental management app for small rental businesses. It runs
+entirely on the device with SQLite, requires no account or server, and is built with Expo, React
+Native and TypeScript.
 
-## Get started
+## Features
 
-1. Install dependencies
+- **Firm setup** — business profile, logo, GSTIN, invoice prefix and financial year.
+- **Inventory** — categories, items, stock tracking, low-stock alerts, stock movements and
+  adjustments, damage/missing buckets.
+- **Customers & sites** — customer records with phone/WhatsApp, GST, sites and contacts import.
+- **Rentals & returns** — multi-item rentals, partial returns, damage/missing quantities, equipment
+  movement history, cancellation with stock and payment reversal.
+- **Invoices & PDFs** — snapshotted line items, tax, due dates, terms, share/print PDF, immutable
+  historical totals.
+- **Payments & ledger** — partial payments, receipts, cash/bank accounts, financial transactions.
+- **Machines** — hour meters, timed sessions, automatic session billing, maintenance records and
+  standalone machine invoices.
+- **Expenses** — categories, payment mode, receipt photos, void-with-reversal.
+- **Dashboard & reports** — live balances, revenue, outstanding, stock, upcoming returns, recent
+  activity, plus date-ranged money and operations reports with PDF export.
+- **Backup & restore** — full JSON export; validated replace and merge import with automatic safety
+  backup and transaction rollback.
+- **Security** — optional 4/6 digit PIN (hashed in secure storage), biometric unlock, app lock on
+  background.
+- **Notifications** — local reminders for returns, payments, low stock, maintenance and daily
+  summaries.
+- **Themes** — light, dark and system appearance with an Apple-inspired design system.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Then open the project in a development build, Android emulator, iOS simulator or Expo Go.
 
-### Other setup steps
+```bash
+npx expo start --android   # Android
+npx expo start --ios       # iOS (macOS only)
+npx expo start --web       # Web preview (limited native features)
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Recommended: development build
 
-## Learn more
+RentUp uses native modules for SQLite, notifications, contacts, camera/photos, biometrics, secure
+storage, printing and file sharing. **Expo Go includes only its bundled native modules**, so some
+features (reliable scheduled notifications, biometric unlock, full image picker behaviour) may be
+limited there. For a realistic build:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx expo run:android        # local Android development build
+npx expo run:ios            # local iOS development build (macOS)
+# or
+npx eas-cli build --profile development
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Quality checks
 
-## Join the community
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+npm test            # vitest unit tests
+npm run test:watch  # vitest watch mode
+```
 
-Join our community of developers creating universal apps.
+All three currently pass. Unit tests cover money parsing/formatting, billing calculations, invoice
+status, stock/return rules, document numbering and the main Zod validation schemas.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Project structure
+
+```
+src/
+  app/                 Expo Router routes (screens only)
+    (tabs)/            Home, Inventory, Rentals, Customers, More
+    items/             item list/new/detail/edit
+    customers/         customer list/new/detail/edit and sites
+    rentals/           rental list/new/detail/return
+    invoices/          invoice list/detail and payments
+    payments/          payment history and receipts
+    expenses/          expense list/new and voiding
+    machines/          machine list/new/detail, sessions, maintenance
+    reports/           report index and date-ranged report detail
+    settings/          firm, invoice, preferences, payments, notifications,
+                       security, backup, activity, about
+  components/          shared UI primitives, cards, charts, forms, security
+  database/            SQLite schema, migrations, repositories
+  features/            feature-scoped helpers
+  hooks/               useAsyncData and shared hooks
+  services/            calculations, PDF, backup, security, notifications,
+                       contacts, images
+  store/               Zustand stores (app, theme, toast, lock)
+  theme/               design tokens, light/dark themes, theme hook
+  types/               entity and domain types
+  utils/               money, dates, ids, labels, haptics
+  validation/          Zod schemas
+tests/                 Vitest unit tests
+```
+
+Routes stay thin and delegate business rules to repositories and services. Native configuration lives
+in `app.json`; `ios/` and `android/` are generated by Expo Continuous Native Generation and should not
+be edited by hand.
+
+## Data and money rules
+
+- **Money is stored as integer paise** (`1 rupee = 100 paise`). Input strings are parsed without
+  floating-point drift in `src/utils/money.ts`.
+- **Primary keys are UUID strings.**
+- Records use foreign keys and indexes. Business records are soft-deleted where history matters.
+- Stock changes and returns run inside SQLite transactions.
+- Invoices store a snapshot of line items, rates, tax and totals so later catalogue changes never
+  rewrite history.
+- Ledger transactions record cash/bank movements for payments, expenses and reversals.
+- Document numbers follow `INV-2026-001`, `RNT-2026-001`, `RCPT-2026-001`.
+
+## Backup and restore
+
+- Export writes every table to a readable JSON file and can share it with the system sheet.
+- Import first validates the file: app identity, schema version, required tables, primitive values,
+  duplicate keys and foreign-key references.
+- **Replace** deletes local business data and restores the backup inside a transaction, with a
+  verification pass and automatic safety backup.
+- **Merge** remaps primary keys, skips duplicate business document numbers, preserves the existing
+  firm/settings and reports skipped records.
+- Both modes create a safety backup before changing anything. If insertion or verification fails, the
+  transaction rolls back.
+
+Image files (logos, receipt photos, UPI QR) are stored on the device. Backups include their file
+paths but not the image bytes.
+
+## Permissions
+
+Configured in `app.json`:
+
+- Camera and photo library — receipt and logo images.
+- Contacts — pick a contact when adding a customer.
+- Notifications — local return/payment/stock/maintenance reminders.
+- Face ID / biometrics — optional app unlock.
+- Secure storage — hashed PIN.
+
+RentUp sends no analytics and makes no network requests for business data. Data leaves the device
+only when you explicitly export and share a backup or invoice PDF.
+
+## Honest limitations
+
+- Single-user app; there are no staff roles or multi-device sync.
+- Contacts import reads only the contact you explicitly pick.
+- GST support is a flat tax rate plus GSTIN display; it is not a GSTR filing or e-invoicing tool.
+- Receipt/logo images are not embedded in JSON backups.
+- Expo Go may not support every native feature; use a development build for full functionality.
+- The web target is a preview only; SQLite, notifications, biometrics and sharing are native-first.
+# RentUp
